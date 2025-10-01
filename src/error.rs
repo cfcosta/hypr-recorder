@@ -26,6 +26,8 @@ pub enum Error {
     GstreamerState(#[from] gstreamer::StateChangeError),
     #[error("Screen capture error: {0}")]
     ScreenCapture(String),
+    #[error("Clipboard error: {0}")]
+    Clipboard(#[from] wl_clipboard_rs::copy::Error),
     #[error("System time error: {0}")]
     SystemTime(#[from] std::time::SystemTimeError),
 }

@@ -13,7 +13,15 @@ use std::{
 use input::{Action, Input};
 use notification::Notification;
 use recorder::Recorder;
-use tokio::time::{interval, sleep};
+use tokio::{
+    fs,
+    time::{interval, sleep},
+};
+use wl_clipboard_rs::copy::{
+    MimeType as ClipboardMimeType,
+    Options as ClipboardOptions,
+    Source as ClipboardSource,
+};
 
 pub use crate::error::*;
 
@@ -142,6 +150,15 @@ async fn save_recording(
     };
 
     println!("Recording saved to: {}", recording_path.display());
+
+    let recording_bytes = fs::read(&recording_path).await?;
+
+    ClipboardOptions::new().copy(
+        ClipboardSource::Bytes(recording_bytes.into_boxed_slice()),
+        ClipboardMimeType::Specific("video/mp4".into()),
+    )?;
+
+    println!("Recording copied to clipboard");
 
     notification.complete(true)?;
 
