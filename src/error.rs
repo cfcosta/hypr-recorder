@@ -28,8 +28,6 @@ pub enum Error {
     ScreenCapture(String),
     #[error("System time error: {0}")]
     SystemTime(#[from] std::time::SystemTimeError),
-    #[error("Transcription error: {0}")]
-    Transcription(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

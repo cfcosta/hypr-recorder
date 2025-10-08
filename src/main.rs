@@ -3,7 +3,6 @@ mod error;
 mod input;
 mod notification;
 mod recorder;
-mod transcriber;
 mod utils;
 
 use std::{
@@ -15,7 +14,6 @@ use input::{Action, Input};
 use notification::Notification;
 use recorder::Recorder;
 use tokio::time::{interval, sleep};
-use transcriber::Transcriber;
 
 pub use crate::error::*;
 
@@ -36,8 +34,6 @@ async fn main() -> Result<()> {
     let mut notification = Notification::show()?;
 
     let mut key_handler = Input::new().await?;
-
-    let transcriber = Transcriber::new();
 
     if let Err(e) = key_handler.register().await {
         eprintln!("Failed to register keybindings: {}", e);
@@ -61,7 +57,7 @@ async fn main() -> Result<()> {
                     if let Err(e) = key_handler.cleanup().await {
                         eprintln!("Failed to cleanup keybindings before auto-save: {}", e);
                     }
-                    break save_recording(&mut recorder, &mut notification, &transcriber)
+                    break save_recording(&mut recorder, &mut notification)
                         .await;
                 }
 
@@ -80,7 +76,7 @@ async fn main() -> Result<()> {
                             e
                         );
                     }
-                    break save_recording(&mut recorder, &mut notification, &transcriber)
+                    break save_recording(&mut recorder, &mut notification)
                         .await;
                 }
             }
@@ -95,7 +91,7 @@ async fn main() -> Result<()> {
                                 e
                             );
                         }
-                        break save_recording(&mut recorder, &mut notification, &transcriber)
+                        break save_recording(&mut recorder, &mut notification)
                             .await;
                     }
                     Ok(Action::Cancel) => {
@@ -133,7 +129,6 @@ async fn main() -> Result<()> {
 async fn save_recording(
     recorder: &mut Recorder,
     notification: &mut Notification,
-    transcriber: &Transcriber,
 ) -> Result<()> {
     println!("Saving recording...");
 
@@ -147,19 +142,6 @@ async fn save_recording(
     };
 
     println!("Recording saved to: {}", recording_path.display());
-
-    if env::var("HYPR_RECORDER_TRANSCRIBE").is_ok() {
-        let transcript_path = match transcriber.start(&recording_path).await {
-            Ok(path) => path,
-            Err(e) => {
-                eprintln!("Failed to transcribe recording: {}", e);
-                let _ = notification.complete(false);
-                return Err(e);
-            }
-        };
-
-        println!("Transcription saved to: {}", transcript_path.display());
-    }
 
     notification.complete(true)?;
 
