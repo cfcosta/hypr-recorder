@@ -4,9 +4,9 @@ use tempfile::NamedTempFile;
 use tokio::{fs, time::interval};
 
 use crate::{
-    utils::{run, run_async},
     Error,
     Result,
+    utils::{run, run_async},
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -128,7 +128,6 @@ impl Input {
     }
 
     async fn cmd(&self, command: &str) -> Result<String> {
-        // Use `hyprctl` to send commands (more reliable than direct socket)
         let output = run_async!("hyprctl", "--batch", command)?;
 
         if output.is_failure() {

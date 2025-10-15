@@ -30,6 +30,10 @@ pub enum Error {
     Clipboard(#[from] wl_clipboard_rs::copy::Error),
     #[error("System time error: {0}")]
     SystemTime(#[from] std::time::SystemTimeError),
+    #[error("Recording already in progress")]
+    RecordingInProgress,
+    #[error("Serde error: {0}")]
+    Serialization(#[from] bincode::Error),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
