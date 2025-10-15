@@ -31,9 +31,9 @@
         pkgs = import nixpkgs {
           inherit system;
           overlays = [ (import rust-overlay) ];
-          config.allowUnfree = true;
         };
-        inherit (pkgs) lib mkShell;
+        inherit (pkgs) mkShell;
+        inherit (pkgs.lib) makeBinPath;
 
         rust = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
 
@@ -69,7 +69,21 @@
             };
           }).config.build.wrapper;
 
-        pre-commit-check = pre-commit-hooks.lib.${system}.run {
+        buildInputs = with pkgs; [
+          alsa-lib
+          gst_all_1.gst-libav
+          gst_all_1.gst-plugins-bad
+          gst_all_1.gst-plugins-base
+          gst_all_1.gst-plugins-good
+          gst_all_1.gst-plugins-ugly
+          gst_all_1.gstreamer
+          libudev-zero
+          pipewire
+          pkg-config
+        ];
+      in
+      {
+        checks.pre-commit-check = pre-commit-hooks.lib.${system}.run {
           src = ./.;
 
           hooks = {
@@ -82,75 +96,43 @@
           };
         };
 
-        packages.default =
-          let
-            whisper = pkgs.whisper-cpp.override { cudaSupport = true; };
-          in
-          rustPlatform.buildRustPackage {
-            name = "hypr-recorder";
-            src = ./.;
-            cargoLock.lockFile = ./Cargo.lock;
-            buildInputs = [
-              pkgs.alsa-lib
-              pkgs.gst_all_1.gst-libav
-              pkgs.gst_all_1.gst-plugins-bad
-              pkgs.gst_all_1.gst-plugins-base
-              pkgs.gst_all_1.gst-plugins-good
-              pkgs.gst_all_1.gst-plugins-ugly
-              pkgs.gst_all_1.gstreamer
-              pkgs.libinput
-              pkgs.libudev-zero
-              pkgs.pipewire
-              pkgs.swayosd
-
-              whisper
-            ];
-            nativeBuildInputs = with pkgs; [
-              pkg-config
-              makeWrapper
-            ];
-
-            postInstall = ''
-              wrapProgram $out/bin/hypr-recorder \
-                --set WHISPER_COMMAND ${whisper}/bin/whisper-cli \
-                --prefix PATH : ${
-                  lib.makeBinPath [
-                    pkgs.swayosd
-                    whisper
-                  ]
-                }
-            '';
-          };
-      in
-      {
-        inherit packages;
-
-        formatter = formatter;
-
-        checks = { inherit pre-commit-check; };
-
         devShells.default = mkShell {
           name = "hypr-recorder";
 
-          buildInputs = with pkgs; [
+          buildInputs = [
             rust
             formatter
 
-            cargo-nextest
-            cargo-watch
-            pkg-config
-            pipewire
-            gst_all_1.gstreamer
-            gst_all_1.gst-plugins-base
-            gst_all_1.gst-plugins-good
-            gst_all_1.gst-plugins-bad
-            gst_all_1.gst-plugins-ugly
-            gst_all_1.gst-libav
-            python3Packages.openai-whisper
-            libinput
-            (whisper-cpp.override { cudaSupport = true; })
-            alsa-lib
+            pkgs.bacon
+            pkgs.cargo-machete
+            pkgs.cargo-nextest
+          ]
+          ++ buildInputs;
+        };
+
+        formatter = formatter;
+
+        packages.default = rustPlatform.buildRustPackage {
+          name = "hypr-recorder";
+          src = ./.;
+          cargoLock.lockFile = ./Cargo.lock;
+
+          buildInputs = buildInputs;
+
+          nativeBuildInputs = [
+            pkgs.pkg-config
+            pkgs.makeWrapper
           ];
+
+          postInstall = ''
+            wrapProgram $out/bin/hypr-recorderd \
+              --prefix PATH : ${
+                makeBinPath [
+                  pkgs.swayosd
+                  pkgs.hyprland
+                ]
+              }
+          '';
         };
       }
     );
