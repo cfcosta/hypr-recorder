@@ -2,6 +2,8 @@
 pub enum Error {
     #[error("Hyprland is required but not running")]
     HyprlandNotRunning,
+    #[error("Transcription error: {0}")]
+    Transcription(String),
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
     #[error("Missing input device: {0}")]
